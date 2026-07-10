@@ -1,4 +1,3 @@
-
 const POINTS = {
   upper: { teamAuto: 10, teamTeleop: 5, goldAuto: 20, goldTeleop: 10 },
   lower: { teamAuto: 4, teamTeleop: 2, goldAuto: 10, goldTeleop: 5 }
@@ -30,7 +29,6 @@ const state = {
     red: [false, false, false],
     blue: [false, false, false]
   },
-
   penalties: {
     red: { top: 0, bottom: 0 },
     blue: { top: 0, bottom: 0 }
@@ -48,6 +46,25 @@ function rowLabel(text) {
   d.className = "row-label";
   d.textContent = text;
   return d;
+}
+
+function createPhaseHeader(title, subtitle) {
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "margin-top:14px;padding:8px 4px 6px 4px;border-bottom:3px solid #111111;";
+
+  const h = document.createElement("div");
+  h.textContent = title;
+  h.style.cssText = "font-weight:800;font-size:1.15rem;text-transform:uppercase;letter-spacing:0.05em;color:#111111;";
+  wrap.appendChild(h);
+
+  if (subtitle) {
+    const sub = document.createElement("div");
+    sub.textContent = subtitle;
+    sub.style.cssText = "font-size:0.78rem;color:#444444;margin-top:2px;";
+    wrap.appendChild(sub);
+  }
+
+  return wrap;
 }
 
 function createCounter(stakeIdx, level, color, field, displayAs) {
@@ -98,36 +115,37 @@ function createGenericCounter(id, value, displayAs, onChange) {
   return wrap;
 }
 
-
-function createLevelBlock(stakeIdx, level, color) {
+function createLevelBlockPhase(stakeIdx, level, color, phase) {
   const box = document.createElement("div");
   box.className = "level-block";
 
   const title = document.createElement("div");
   title.className = "level-title";
-  title.textContent = level === "upper" ? "Upper Stake" : "Lower Stake";
+  const pts = POINTS[level];
+  const teamPts = phase === "auto" ? pts.teamAuto : pts.teamTeleop;
+  const goldPts = phase === "auto" ? pts.goldAuto : pts.goldTeleop;
+  title.textContent =
+    (level === "upper" ? "Upper Stake" : "Lower Stake") +
+    ` (Team ${teamPts}pt / Yellow ${goldPts}pt)`;
   box.appendChild(title);
 
   const grid = document.createElement("div");
   grid.className = "counter-grid";
 
-  const rows = [
-    [`Team Block \u2013 Auto`, "teamAuto", color],
-    [`Team Block \u2013 Teleop`, "teamTeleop", color],
-    [`Yellow Block \u2013 Auto`, "goldAuto", "yellow"],
-    [`Yellow Block \u2013 Teleop`, "goldTeleop", "yellow"]
-  ];
+  const teamField = phase === "auto" ? "teamAuto" : "teamTeleop";
+  const goldField = phase === "auto" ? "goldAuto" : "goldTeleop";
 
-  rows.forEach(([label, field, displayColor]) => {
-    grid.appendChild(rowLabel(label));
-    grid.appendChild(createCounter(stakeIdx, level, color, field, displayColor));
-  });
+  grid.appendChild(rowLabel("Team Block"));
+  grid.appendChild(createCounter(stakeIdx, level, color, teamField, color));
+
+  grid.appendChild(rowLabel("Yellow Block"));
+  grid.appendChild(createCounter(stakeIdx, level, color, goldField, "yellow"));
 
   box.appendChild(grid);
   return box;
 }
 
-function renderStakes(color) {
+function renderStakesPhase(color, phase) {
   const frag = document.createDocumentFragment();
 
   state.stakes.forEach((_, idx) => {
@@ -141,8 +159,8 @@ function renderStakes(color) {
 
     const body = document.createElement("div");
     body.className = "stake-body";
-    body.appendChild(createLevelBlock(idx, "upper", color));
-    body.appendChild(createLevelBlock(idx, "lower", color));
+    body.appendChild(createLevelBlockPhase(idx, "upper", color, phase));
+    body.appendChild(createLevelBlockPhase(idx, "lower", color, phase));
 
     section.appendChild(body);
     frag.appendChild(section);
@@ -195,7 +213,7 @@ function createDuckyPanel(color) {
     ["upper", "lower"].forEach(lvl => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = lvl === "upper" ? "Upper" : "Lower";
+      btn.textContent = lvl === "upper" ? "Upper (+5/block)" : "Lower (+3/block)";
       btn.classList.toggle("active", state.ducky[color].level === lvl);
       btn.addEventListener("click", () => setDuckyLevel(color, lvl));
       levelGroup.appendChild(btn);
@@ -222,7 +240,7 @@ function createControlPanel(color) {
   panel.className = "panel";
 
   const h = document.createElement("h2");
-  h.textContent = "Stake Control (enter after match)";
+  h.textContent = "Stake Control (Who has the most blocks at top of stake?)";
   panel.appendChild(h);
 
   [0, 1, 2].forEach(idx => {
@@ -253,13 +271,12 @@ function createControlPanel(color) {
   return panel;
 }
 
-
 function createPenaltyPanel(color) {
   const panel = document.createElement("section");
   panel.className = "panel";
 
   const h = document.createElement("h2");
-  h.textContent = "Endgame Toppling Penalty (awarded to this alliance)";
+  h.textContent = "Toppling Penalty. How many blocks of this team did the opponent team knock out the respective areas?";
   panel.appendChild(h);
 
   const topRow = document.createElement("div");
@@ -285,51 +302,52 @@ function createPenaltyPanel(color) {
   return panel;
 }
 
-
-function createParkingPanel(color) {
+function createParkingPanel(color, checkpoint, label) {
   const panel = document.createElement("section");
   panel.className = "panel";
 
   const h = document.createElement("h2");
-  h.textContent = "Parking";
+  h.textContent = `Parking \u2013 ${label}`;
   panel.appendChild(h);
 
-  [["auto", "Post-Auto"], ["final", "Final"]].forEach(([checkpoint, label]) => {
-    const wrap = document.createElement("div");
-    wrap.className = "park-group-wrap";
+  const row = document.createElement("div");
+  row.className = "btn-row";
 
-    const row = document.createElement("div");
-    row.className = "btn-row";
-    row.appendChild(rowLabel(label));
-
-    const group = document.createElement("div");
-    group.className = "btn-group";
-    ["none", "partial", "full"].forEach(val => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = val === "none" ? "None" : val === "partial" ? "Partial" : "Full";
-      btn.classList.toggle("active", state.parking[color][checkpoint] === val);
-      btn.addEventListener("click", () => setParking(color, checkpoint, val));
-      group.appendChild(btn);
-    });
-
-    row.appendChild(group);
-    wrap.appendChild(row);
-    panel.appendChild(wrap);
+  const group = document.createElement("div");
+  group.className = "btn-group";
+  ["none", "partial", "full"].forEach(val => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent =
+      val === "none" ? "None (0)" : val === "partial" ? "Partial (5)" : "Full (10)";
+    btn.classList.toggle("active", state.parking[color][checkpoint] === val);
+    btn.addEventListener("click", () => setParking(color, checkpoint, val));
+    group.appendChild(btn);
   });
 
+  row.appendChild(group);
+  panel.appendChild(row);
   return panel;
 }
-
 
 function renderTab() {
   const container = document.getElementById("tabContent");
   container.innerHTML = "";
-  container.appendChild(renderStakes(activeTab));
+
+  container.appendChild(createPhaseHeader("Auto", "Blocks score at increased value. Parking check."));
+  container.appendChild(renderStakesPhase(activeTab, "auto"));
+  container.appendChild(createParkingPanel(activeTab, "auto", "Post-Auto"));
+
+  container.appendChild(createPhaseHeader("Teleop", "Normal value."));
+  container.appendChild(renderStakesPhase(activeTab, "teleop"));
+
+  container.appendChild(createPhaseHeader("Endgame", "Ducky and final Parking."));
   container.appendChild(createDuckyPanel(activeTab));
-  container.appendChild(createControlPanel(activeTab));
+  container.appendChild(createParkingPanel(activeTab, "final", "Final"));
   container.appendChild(createPenaltyPanel(activeTab));
-  container.appendChild(createParkingPanel(activeTab));
+
+  container.appendChild(createPhaseHeader("Post-Match", "Control, then compare."));
+  container.appendChild(createControlPanel(activeTab));
 }
 
 function switchTab(color) {
@@ -338,7 +356,6 @@ function switchTab(color) {
   document.getElementById("tabBlueBtn").classList.toggle("active", color === "blue");
   renderTab();
 }
-
 
 function adjust(stakeIdx, level, color, field, delta) {
   const cell = state.stakes[stakeIdx][level][color];
@@ -391,7 +408,6 @@ function setParking(color, checkpoint, val) {
   compute();
 }
 
-
 function compute() {
   const totals = {
     red: { team: 0, gold: 0, ducky: 0, control: 0, penalty: 0, parking: 0 },
@@ -439,7 +455,6 @@ function compute() {
   document.getElementById("blueTotal").textContent = blueTotal;
 }
 
-
 function resetAll() {
   if (!confirm("Reset the match? All counts will be cleared.")) return;
   state.stakes = [makeStake(), makeStake(), makeStake()];
@@ -462,7 +477,6 @@ function resetAll() {
   renderTab();
   compute();
 }
-
 
 document.getElementById("resetBtn").addEventListener("click", resetAll);
 document.getElementById("tabRedBtn").addEventListener("click", () => switchTab("red"));
