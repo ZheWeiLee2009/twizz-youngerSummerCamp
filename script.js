@@ -1,9 +1,13 @@
+
 const POINTS = {
   upper: { teamAuto: 10, teamTeleop: 5, goldAuto: 20, goldTeleop: 10 },
   lower: { teamAuto: 4, teamTeleop: 2, goldAuto: 10, goldTeleop: 5 }
 };
 
 const PARK_VALUE = { none: 0, partial: 5, full: 10 };
+const CONTROL_POINTS = 25;
+const TOPPLE_TOP_POINTS = 20;
+const TOPPLE_BOTTOM_POINTS = 10;
 
 function emptyCell() {
   return { teamAuto: 0, teamTeleop: 0, goldAuto: 0, goldTeleop: 0 };
@@ -19,8 +23,17 @@ function makeStake() {
 const state = {
   stakes: [makeStake(), makeStake(), makeStake()],
   ducky: {
-    red: { placed: false, stake: 0, level: "upper" },
-    blue: { placed: false, stake: 0, level: "upper" }
+    red: { placed: false, stake: 0, level: "upper", blocks: 0 },
+    blue: { placed: false, stake: 0, level: "upper", blocks: 0 }
+  },
+  control: {
+    red: [false, false, false],
+    blue: [false, false, false]
+  },
+
+  penalties: {
+    red: { top: 0, bottom: 0 },
+    blue: { top: 0, bottom: 0 }
   },
   parking: {
     red: { auto: "none", final: "none" },
@@ -56,6 +69,30 @@ function createCounter(stakeIdx, level, color, field, displayAs) {
   plus.type = "button";
   plus.textContent = "+";
   plus.addEventListener("click", () => adjust(stakeIdx, level, color, field, 1));
+
+  wrap.append(minus, count, plus);
+  return wrap;
+}
+
+function createGenericCounter(id, value, displayAs, onChange) {
+  const wrap = document.createElement("div");
+  wrap.className = "counter";
+  wrap.dataset.color = displayAs;
+
+  const minus = document.createElement("button");
+  minus.type = "button";
+  minus.textContent = "\u2212";
+  minus.addEventListener("click", () => onChange(-1));
+
+  const count = document.createElement("span");
+  count.className = "count";
+  count.id = id;
+  count.textContent = value;
+
+  const plus = document.createElement("button");
+  plus.type = "button";
+  plus.textContent = "+";
+  plus.addEventListener("click", () => onChange(1));
 
   wrap.append(minus, count, plus);
   return wrap;
@@ -165,7 +202,85 @@ function createDuckyPanel(color) {
     });
     levelRow.appendChild(levelGroup);
     panel.appendChild(levelRow);
+
+    const blocksRow = document.createElement("div");
+    blocksRow.className = "btn-row";
+    blocksRow.appendChild(rowLabel("Blocks on that Stake at final position:"));
+    blocksRow.appendChild(
+      createGenericCounter(`ducky-blocks-${color}`, state.ducky[color].blocks, "yellow", (delta) =>
+        adjustDuckyBlocks(color, delta)
+      )
+    );
+    panel.appendChild(blocksRow);
   }
+
+  return panel;
+}
+
+function createControlPanel(color) {
+  const panel = document.createElement("section");
+  panel.className = "panel";
+
+  const h = document.createElement("h2");
+  h.textContent = "Stake Control (enter after match)";
+  panel.appendChild(h);
+
+  [0, 1, 2].forEach(idx => {
+    const row = document.createElement("div");
+    row.className = "btn-row";
+    row.appendChild(rowLabel(`Stake ${idx + 1}`));
+
+    const group = document.createElement("div");
+    group.className = "btn-group";
+
+    const noBtn = document.createElement("button");
+    noBtn.type = "button";
+    noBtn.textContent = "No Control";
+    noBtn.classList.toggle("active", !state.control[color][idx]);
+    noBtn.addEventListener("click", () => setControl(color, idx, false));
+
+    const yesBtn = document.createElement("button");
+    yesBtn.type = "button";
+    yesBtn.textContent = `Control (+${CONTROL_POINTS})`;
+    yesBtn.classList.toggle("active", state.control[color][idx]);
+    yesBtn.addEventListener("click", () => setControl(color, idx, true));
+
+    group.append(noBtn, yesBtn);
+    row.appendChild(group);
+    panel.appendChild(row);
+  });
+
+  return panel;
+}
+
+
+function createPenaltyPanel(color) {
+  const panel = document.createElement("section");
+  panel.className = "panel";
+
+  const h = document.createElement("h2");
+  h.textContent = "Endgame Toppling Penalty (awarded to this alliance)";
+  panel.appendChild(h);
+
+  const topRow = document.createElement("div");
+  topRow.className = "btn-row";
+  topRow.appendChild(rowLabel(`Blocks knocked off Top (+${TOPPLE_TOP_POINTS} each)`));
+  topRow.appendChild(
+    createGenericCounter(`penalty-top-${color}`, state.penalties[color].top, color, (delta) =>
+      adjustPenalty(color, "top", delta)
+    )
+  );
+  panel.appendChild(topRow);
+
+  const bottomRow = document.createElement("div");
+  bottomRow.className = "btn-row";
+  bottomRow.appendChild(rowLabel(`Blocks knocked off Bottom (+${TOPPLE_BOTTOM_POINTS} each)`));
+  bottomRow.appendChild(
+    createGenericCounter(`penalty-bottom-${color}`, state.penalties[color].bottom, color, (delta) =>
+      adjustPenalty(color, "bottom", delta)
+    )
+  );
+  panel.appendChild(bottomRow);
 
   return panel;
 }
@@ -212,6 +327,8 @@ function renderTab() {
   container.innerHTML = "";
   container.appendChild(renderStakes(activeTab));
   container.appendChild(createDuckyPanel(activeTab));
+  container.appendChild(createControlPanel(activeTab));
+  container.appendChild(createPenaltyPanel(activeTab));
   container.appendChild(createParkingPanel(activeTab));
 }
 
@@ -235,6 +352,7 @@ function adjust(stakeIdx, level, color, field, delta) {
 function setDuckyPlacement(color, placed, stakeIdx) {
   state.ducky[color].placed = placed;
   if (placed) state.ducky[color].stake = stakeIdx;
+  else state.ducky[color].blocks = 0;
   renderTab();
   compute();
 }
@@ -242,6 +360,28 @@ function setDuckyPlacement(color, placed, stakeIdx) {
 function setDuckyLevel(color, level) {
   state.ducky[color].level = level;
   renderTab();
+  compute();
+}
+
+function adjustDuckyBlocks(color, delta) {
+  const next = state.ducky[color].blocks + delta;
+  if (next < 0) return;
+  state.ducky[color].blocks = next;
+  document.getElementById(`ducky-blocks-${color}`).textContent = next;
+  compute();
+}
+
+function setControl(color, stakeIdx, value) {
+  state.control[color][stakeIdx] = value;
+  renderTab();
+  compute();
+}
+
+function adjustPenalty(color, which, delta) {
+  const next = state.penalties[color][which] + delta;
+  if (next < 0) return;
+  state.penalties[color][which] = next;
+  document.getElementById(`penalty-${which}-${color}`).textContent = next;
   compute();
 }
 
@@ -254,11 +394,11 @@ function setParking(color, checkpoint, val) {
 
 function compute() {
   const totals = {
-    red: { team: 0, gold: 0, ducky: 0, parking: 0, control: 0 },
-    blue: { team: 0, gold: 0, ducky: 0, parking: 0, control: 0 }
+    red: { team: 0, gold: 0, ducky: 0, control: 0, penalty: 0, parking: 0 },
+    blue: { team: 0, gold: 0, ducky: 0, control: 0, penalty: 0, parking: 0 }
   };
 
-  state.stakes.forEach((stake, idx) => {
+  state.stakes.forEach(stake => {
     ["upper", "lower"].forEach(level => {
       const pts = POINTS[level];
       ["red", "blue"].forEach(color => {
@@ -267,27 +407,26 @@ function compute() {
         totals[color].gold += c.goldAuto * pts.goldAuto + c.goldTeleop * pts.goldTeleop;
       });
     });
+  });
 
-    const redUpperTeam = stake.upper.red.teamAuto + stake.upper.red.teamTeleop;
-    const blueUpperTeam = stake.upper.blue.teamAuto + stake.upper.blue.teamTeleop;
-    if (redUpperTeam > blueUpperTeam) totals.red.control += 25;
-    else if (blueUpperTeam > redUpperTeam) totals.blue.control += 25;
+  ["red", "blue"].forEach(color => {
+    const controlledCount = state.control[color].filter(Boolean).length;
+    totals[color].control = controlledCount * CONTROL_POINTS;
   });
 
   ["red", "blue"].forEach(color => {
     const d = state.ducky[color];
     if (!d.placed) return;
-    const stake = state.stakes[d.stake];
-    const cellRed = stake[d.level].red;
-    const cellBlue = stake[d.level].blue;
-    const blocksAtLevel =
-      cellRed.teamAuto + cellRed.teamTeleop + cellRed.goldAuto + cellRed.goldTeleop +
-      cellBlue.teamAuto + cellBlue.teamTeleop + cellBlue.goldAuto + cellBlue.goldTeleop;
     const perBlock = d.level === "upper" ? 5 : 3;
-    totals[color].ducky += blocksAtLevel * perBlock;
+    totals[color].ducky += d.blocks * perBlock;
   });
 
-  // Parking
+  ["red", "blue"].forEach(color => {
+    totals[color].penalty =
+      state.penalties[color].top * TOPPLE_TOP_POINTS +
+      state.penalties[color].bottom * TOPPLE_BOTTOM_POINTS;
+  });
+
   ["red", "blue"].forEach(color => {
     totals[color].parking =
       PARK_VALUE[state.parking[color].auto] + PARK_VALUE[state.parking[color].final];
@@ -305,8 +444,16 @@ function resetAll() {
   if (!confirm("Reset the match? All counts will be cleared.")) return;
   state.stakes = [makeStake(), makeStake(), makeStake()];
   state.ducky = {
-    red: { placed: false, stake: 0, level: "upper" },
-    blue: { placed: false, stake: 0, level: "upper" }
+    red: { placed: false, stake: 0, level: "upper", blocks: 0 },
+    blue: { placed: false, stake: 0, level: "upper", blocks: 0 }
+  };
+  state.control = {
+    red: [false, false, false],
+    blue: [false, false, false]
+  };
+  state.penalties = {
+    red: { top: 0, bottom: 0 },
+    blue: { top: 0, bottom: 0 }
   };
   state.parking = {
     red: { auto: "none", final: "none" },
