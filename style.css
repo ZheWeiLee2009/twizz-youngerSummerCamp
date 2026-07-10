@@ -1,0 +1,265 @@
+:root {
+  --red: #d32f2f;
+  --red-dark: #a02525;
+  --blue: #1565c0;
+  --blue-dark: #0d4386;
+  --yellow: #fbc02d;
+  --white: #ffffff;
+  --gray-line: #dddddd;
+  --gray-text: #444444;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--white);
+  color: #111111;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+body {
+  padding-bottom: 32px;
+}
+
+/* ---------- Sticky score bar ---------- */
+.scorebar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 10px;
+  background: var(--white);
+  border-bottom: 3px solid #111111;
+}
+
+.score-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  padding: 8px 4px;
+  color: var(--white);
+}
+
+.score-box.red { background: var(--red); }
+.score-box.blue { background: var(--blue); }
+
+.score-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.score-value {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.reset-btn {
+  flex: 0 0 auto;
+  width: 64px;
+  border: 2px solid #111111;
+  background: var(--yellow);
+  color: #111111;
+  font-weight: 700;
+  font-size: 0.75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.reset-btn:active { transform: scale(0.96); }
+
+/* ---------- Tabs ---------- */
+.tabbar {
+  position: sticky;
+  top: 76px;
+  z-index: 9;
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--white);
+  border-bottom: 2px solid #111111;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  border: 2px solid #111111;
+  border-radius: var(--radius);
+  background: var(--white);
+  color: #111111;
+  cursor: pointer;
+}
+
+.tab-btn.red.active { background: var(--red); color: var(--white); }
+.tab-btn.blue.active { background: var(--blue); color: var(--white); }
+
+.tab-btn:active { transform: scale(0.98); }
+
+/* ---------- Stake panels ---------- */
+main {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stake {
+  border: 2px solid #111111;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.stake-header {
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--white);
+}
+
+.stake-header.red { background: var(--red); }
+.stake-header.blue { background: var(--blue); }
+
+.stake-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.level-block {
+  border: 1px solid var(--gray-line);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.level-title {
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  color: var(--gray-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.counter-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 8px;
+  column-gap: 10px;
+  align-items: center;
+}
+
+.row-label {
+  font-size: 0.9rem;
+  color: #111111;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.counter button {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--white);
+}
+
+.counter[data-color="red"] button { background: var(--red); }
+.counter[data-color="blue"] button { background: var(--blue); }
+.counter[data-color="yellow"] button { background: var(--yellow); color: #111111; }
+.counter button:active { transform: scale(0.92); }
+
+.counter .count {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+/* ---------- Ducky & Parking panels ---------- */
+.panel {
+  border: 2px solid #111111;
+  border-radius: var(--radius);
+  padding: 10px;
+}
+
+.panel h2 {
+  margin: 0 0 8px 0;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+
+.btn-row .row-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex: 1 1 auto;
+  min-width: 90px;
+}
+
+.btn-group {
+  display: flex;
+  border: 2px solid #111111;
+  border-radius: var(--radius);
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+
+.btn-group button {
+  border: none;
+  background: var(--white);
+  color: #111111;
+  padding: 9px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-right: 2px solid #111111;
+}
+
+.btn-group button:last-child { border-right: none; }
+
+.btn-group button.active { background: var(--yellow); color: #111111; }
+
+.park-group-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--gray-line);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+.park-group-wrap:first-of-type {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Topple Scoreboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="scorebar">
+    <div class="score-box red">
+      <span class="score-label">RED</span>
+      <span class="score-value" id="redTotal">0</span>
+    </div>
+    <button id="resetBtn" class="reset-btn" title="Reset match">Reset</button>
+    <div class="score-box blue">
+      <span class="score-label">BLUE</span>
+      <span class="score-value" id="blueTotal">0</span>
+    </div>
+  </header>
+
+  <nav class="tabbar">
+    <button class="tab-btn red active" id="tabRedBtn" type="button">RED SIDE</button>
+    <button class="tab-btn blue" id="tabBlueBtn" type="button">BLUE SIDE</button>
+  </nav>
+
+  <main id="tabContent"></main>
+
+  <script src="script.js"></script>
+</body>
+</html>
